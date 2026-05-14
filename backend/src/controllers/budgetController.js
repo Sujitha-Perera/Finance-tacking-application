@@ -1,6 +1,15 @@
 import Budget from "../models/Budget.js";
 import Category from "../models/Category.js";
+import Transaction from "../models/Transaction.js";
 import { Op } from "sequelize";
+
+const getMonthRange = (month) => {
+  const start = `${month}-01`;
+  const [year, monthIndex] = month.split("-").map(Number);
+  const nextMonthDate = new Date(Date.UTC(year, monthIndex, 1));
+  const nextMonth = nextMonthDate.toISOString().slice(0, 10);
+  return { start, nextMonth };
+};
 
 export const createBudget = async (req, res) => {
   try {
@@ -54,7 +63,36 @@ export const getBudgets = async (req, res) => {
       order: [["month", "DESC"]],
     });
 
-    res.json({ budgets });
+    if (!budgets.length) {
+      return res.json({ budgets: [] });
+    }
+
+    const budgetsWithSpent = await Promise.all(
+      budgets.map(async (budget) => {
+        const range = getMonthRange(budget.month);
+        const where = {
+          UserId: req.user.id,
+          type: budget.Category?.type || "expense",
+          date: {
+            [Op.gte]: range.start,
+            [Op.lt]: range.nextMonth,
+          },
+        };
+
+        if (budget.CategoryId) {
+          where.CategoryId = budget.CategoryId;
+        }
+
+        const spentTotal = await Transaction.sum("amount", { where });
+
+        return {
+          ...budget.toJSON(),
+          spent: Number(spentTotal || 0),
+        };
+      }),
+    );
+
+    res.json({ budgets: budgetsWithSpent });
   } catch (error) {
     console.error("Get Budgets Error:", error);
     res.status(500).json({
@@ -62,6 +100,32 @@ export const getBudgets = async (req, res) => {
     });
   }
 };
+
+export const updateBudget = async (req, res) => {
+  try {
+    const budget = await Budget.findOne({
+      where: {
+        id: req.params.id,
+        UserId: req.user.id,
+      },
+    });
+
+    if (!budget) {
+      return res.status(404).json({ message: "Budget not found" });
+    }
+
+    await budget.update(req.body);
+    const updatedBudget = await Budget.findByPk(budget.id, {
+      include: [{ model: Category, required: false }],
+    });
+
+    res.json(updatedBudget);
+  } catch (error) {
+    console.error("Update Budget Error:", error);
+    res.status(500).json({ message: error.message });
+  }
+};
+
 export const deleteBudget = async (req, res) => {
   try {
     const budget = await Budget.findOne({

@@ -5,15 +5,14 @@ import protect from "../middleware/authMiddleware.js";
 import {
   createBudget,
   getBudgets,
-  deleteBudget
+  updateBudget,
+  deleteBudget,
 } from "../controllers/budgetController.js";
 
 const router = express.Router();
 
-router
-  .route("/")
-  .post(protect, createBudget)
-  .get(protect, getBudgets);
+router.route("/").post(protect, createBudget).get(protect, getBudgets);
+router.put("/:id", protect, updateBudget);
 router.delete("/:id", protect, deleteBudget);
 
 export default router;

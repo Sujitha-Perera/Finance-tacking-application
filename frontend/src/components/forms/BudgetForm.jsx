@@ -36,13 +36,28 @@ export default function BudgetForm({
   const {
     register,
     handleSubmit,
+    reset,
     formState: { errors, isSubmitting },
   } = useForm({
     resolver: zodResolver(budgetSchema),
-    defaultValues: defaultValues || {
-      month: new Date().toISOString().split("T")[0].substring(0, 7),
+    defaultValues: {
+      CategoryId: defaultValues?.CategoryId || "",
+      limit: defaultValues?.limit || "",
+      month:
+        defaultValues?.month ||
+        new Date().toISOString().split("T")[0].substring(0, 7),
     },
   });
+
+  useEffect(() => {
+    reset({
+      CategoryId: defaultValues?.CategoryId || "",
+      limit: defaultValues?.limit || "",
+      month:
+        defaultValues?.month ||
+        new Date().toISOString().split("T")[0].substring(0, 7),
+    });
+  }, [defaultValues, reset]);
 
   const onSubmitHandler = async (data) => {
     try {

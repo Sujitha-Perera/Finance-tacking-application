@@ -55,7 +55,9 @@ export default function TransactionTable({
                   {trans.type === "income" ? "+" : "-"}
                   {currency(trans.amount)}
                 </td>
-                <td className="px-4 py-3 text-purple-200">{trans.category}</td>
+                <td className="px-4 py-3 text-purple-200">
+                  {trans.Category?.name || "Uncategorized"}
+                </td>
                 <td className="px-4 py-3">
                   <span
                     className={`px-2 py-1 rounded-full text-xs font-medium ${
